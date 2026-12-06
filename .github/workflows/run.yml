@@ -1,0 +1,30 @@
+name: boltz
+on: workflow_dispatch
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [5H4I_7HQ, 5H4I_7HQ_P20, 5H4I_7HQ_U, 7H1H_NZ1, 7H1U_A1AJR, 7H1U_A1AJR_P20, 7H1U_A1AJR_U, 7H22_YX6, 7H22_YX6_P20, 7H22_YX6_U, 7H2A_Z2Z, 7IAZ_A1CDV]
+    env:
+      ID: ${{ matrix.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q boltz
+      - run: |
+          cd in
+          s=$(date +%s)
+          timeout 19000 boltz predict $ID.yaml --accelerator cpu --out_dir ../out --override --output_format pdb > ../log.txt 2>&1
+          echo "exit=$? seconds=$(( $(date +%s)-s ))" | tee ../timing.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-${{ matrix.id }}
+          path: |
+            out
+            log.txt
+            timing.txt
